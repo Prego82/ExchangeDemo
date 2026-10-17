@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: exchange-demo
+  datasource:
+    # File-based H2 so the demo account survives restarts. Swap for PostgreSQL in production.
+    url: jdbc:h2:file:./data/exchangedemo;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  task:
+    scheduling:
+      pool:
+        size: 6   # feeds, simulator, agents and SSE broadcast must not block each other
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+exchange:
+  market:
+    # SIMULATED: every instrument is driven by the built-in price simulator (works offline).
+    # LIVE: crypto from Binance public data, FX from Frankfurter (ECB), stocks/ETFs from Finnhub
+    #       (requires FINNHUB_API_KEY). Instruments whose feed is unavailable fall back to the simulator.
+    mode: ${MARKET_MODE:LIVE}
+    tick-millis: 1000
+    candle-seconds: 10
+    history-size: 300
+    # Simulated-market time acceleration: 1 real second = sim-speed seconds of trading.
+    sim-speed: 600
+    finnhub-api-key: ${FINNHUB_API_KEY:}
+    binance-base-url: https://data-api.binance.vision
+    frankfurter-base-url: https://api.frankfurter.app
+    finnhub-base-url: https://finnhub.io
+    crypto-poll-millis: 3000
+    stock-poll-millis: 20000
+    fx-poll-millis: 600000
+  account:
+    initial-cash: 100000
+    base-currency: USD
+  agents:
+    evaluation-millis: 5000
+  cors:
+    allowed-origins: http://localhost:4200
