@@ -18,7 +18,7 @@ flowchart LR
         A[Agents console]
     end
 
-    subgraph Backend["Spring Boot 4.2 / Java 21"]
+    subgraph Backend["Spring Boot 4.2 / Java 17+"]
         API[REST controllers<br/>/api/**]
         SSE[StreamService<br/>/api/stream SSE]
         MD[(MarketDataService<br/>quotes + candles)]

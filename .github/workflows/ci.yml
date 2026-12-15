@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (Java 21, Spring Boot)
+    name: Backend (Java 17, Spring Boot)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
           cache: maven
       - name: Build and test
         run: mvn -B -ntp verify

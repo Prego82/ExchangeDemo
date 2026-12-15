@@ -40,7 +40,7 @@ class TradingFlowTest {
 
     @BeforeEach
     void setUp() {
-        accountId = accounts.accounts().getFirst().id();
+        accountId = accounts.accounts().get(0).id();
         agents.list().forEach(a -> agents.setRunning(a.id(), false));
         accounts.reset(accountId);
     }

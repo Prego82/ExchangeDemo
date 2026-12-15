@@ -8,11 +8,11 @@ A demo trading platform with three parts:
 2. **Demo account**: buy and sell with $100,000 of virtual money, with positions, P&L and a trade history.
 3. **Automated agents**: bots that watch the market, analyse it with technical strategies, and open and close positions on the demo account themselves.
 
-Backend: **Java 21 / Spring Boot 4.2**. Frontend: **Angular 22** (zoneless, signals). See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+Backend: **Java 17+ / Spring Boot 4.2**. Frontend: **Angular 22** (zoneless, signals). See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Prerequisites
 
-* JDK 21+
+* JDK 17+ (21 or 25 also fine)
 * Maven 3.9+
 * Node.js 22.12+ (24 LTS recommended) with npm
 

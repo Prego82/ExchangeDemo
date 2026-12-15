@@ -18,7 +18,7 @@
     <description>Market data, demo trading account and automated trading agents</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>17</java.version>
     </properties>
 
     <dependencies>
