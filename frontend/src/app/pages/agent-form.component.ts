@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { ASSET_CLASSES, AgentRequest, AgentView, Instrument, StrategyInfo, StrategyType } from '../core/models';
@@ -123,6 +123,16 @@ export class AgentFormComponent implements OnInit {
 
   protected readonly strategyInfo = computed(() => this.strategies().find(s => s.type === this.strategy()));
   protected readonly paramKeys = computed(() => Object.keys(this.params()));
+
+  constructor() {
+    // A new agent's parameter fields need the strategy defaults, which may arrive after the form opens.
+    effect(() => {
+      const info = this.strategyInfo();
+      if (info && !this.agent() && Object.keys(untracked(this.params)).length === 0) {
+        this.params.set({ ...info.defaultParams });
+      }
+    });
+  }
 
   ngOnInit(): void {
     const a = this.agent();

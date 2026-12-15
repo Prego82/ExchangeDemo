@@ -17,10 +17,6 @@ spring:
     scheduling:
       pool:
         size: 6   # feeds, simulator, agents and SSE broadcast must not block each other
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
 
 management:
   endpoints:
@@ -41,7 +37,7 @@ exchange:
     sim-speed: 600
     finnhub-api-key: ${FINNHUB_API_KEY:}
     binance-base-url: https://data-api.binance.vision
-    frankfurter-base-url: https://api.frankfurter.app
+    frankfurter-base-url: https://api.frankfurter.dev/v1
     finnhub-base-url: https://finnhub.io
     crypto-poll-millis: 3000
     stock-poll-millis: 20000

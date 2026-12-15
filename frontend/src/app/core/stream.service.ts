@@ -1,4 +1,4 @@
-import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { ApiService } from './api.service';
 import { AgentDecision, Quote, TradeView } from './models';
@@ -11,7 +11,6 @@ const SPARK_POINTS = 60;
  */
 @Injectable({ providedIn: 'root' })
 export class StreamService {
-  private readonly zone = inject(NgZone);
   private readonly api = inject(ApiService);
 
   readonly connected = signal(false);
@@ -59,16 +58,15 @@ export class StreamService {
     if (typeof EventSource === 'undefined') {
       return;
     }
+    // Signal writes schedule rendering on their own (zoneless), so handlers update state directly.
     const es = new EventSource('/api/stream');
-    es.onopen = () => this.zone.run(() => this.connected.set(true));
-    es.onerror = () => this.zone.run(() => this.connected.set(false));
-    es.addEventListener('quotes', e => this.zone.run(() => this.onQuotes(JSON.parse((e as MessageEvent).data) as Quote[])));
-    es.addEventListener('trade', e => this.zone.run(() => this.trades$.next(JSON.parse((e as MessageEvent).data) as TradeView)));
-    es.addEventListener('decision', e => this.zone.run(() => this.decisions$.next(JSON.parse((e as MessageEvent).data) as AgentDecision)));
-    es.addEventListener('account-reset', e => this.zone.run(() => {
-      const body = JSON.parse((e as MessageEvent).data) as { accountId: number };
-      this.resets$.next(body.accountId);
-    }));
+    const parse = <T,>(e: Event): T => JSON.parse((e as MessageEvent).data) as T;
+    es.onopen = () => this.connected.set(true);
+    es.onerror = () => this.connected.set(false);
+    es.addEventListener('quotes', e => this.onQuotes(parse<Quote[]>(e)));
+    es.addEventListener('trade', e => this.trades$.next(parse<TradeView>(e)));
+    es.addEventListener('decision', e => this.decisions$.next(parse<AgentDecision>(e)));
+    es.addEventListener('account-reset', e => this.resets$.next(parse<{ accountId: number }>(e).accountId));
   }
 
   private onQuotes(list: Quote[]): void {

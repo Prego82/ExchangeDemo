@@ -4,7 +4,6 @@ import com.exchangedemo.config.ExchangeProperties;
 import com.exchangedemo.market.Instrument;
 import com.exchangedemo.market.MarketDataService;
 import com.exchangedemo.market.PriceUpdate;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -43,25 +42,25 @@ public class BinanceFeed {
             String symbolsParam = instruments.stream()
                     .map(i -> "\"" + i.feedSymbol() + "\"")
                     .collect(Collectors.joining(",", "[", "]"));
-            JsonNode body = http.get()
+            List<Map<String, Object>> body = http.get()
                     .uri(baseUrl + "/api/v3/ticker/24hr?symbols={symbols}", symbolsParam)
                     .retrieve()
-                    .body(JsonNode.class);
-            if (body == null || !body.isArray()) {
+                    .body(FeedJson.ARRAY);
+            if (body == null || body.isEmpty()) {
                 throw new IllegalStateException("Unexpected Binance response");
             }
-            for (JsonNode t : body) {
-                Instrument i = byFeedSymbol.get(t.path("symbol").asText());
+            for (Map<String, Object> t : body) {
+                Instrument i = byFeedSymbol.get(FeedJson.str(t, "symbol"));
                 if (i == null) {
                     continue;
                 }
                 market.publish(new PriceUpdate(i.symbol(),
-                        t.path("lastPrice").asDouble(),
-                        t.path("bidPrice").asDouble(),
-                        t.path("askPrice").asDouble(),
-                        t.path("openPrice").asDouble(),
-                        t.path("highPrice").asDouble(),
-                        t.path("lowPrice").asDouble(),
+                        FeedJson.num(t, "lastPrice"),
+                        FeedJson.num(t, "bidPrice"),
+                        FeedJson.num(t, "askPrice"),
+                        FeedJson.num(t, "openPrice"),
+                        FeedJson.num(t, "highPrice"),
+                        FeedJson.num(t, "lowPrice"),
                         MarketDataService.BINANCE));
             }
             market.reportFeedSuccess(MarketDataService.BINANCE);

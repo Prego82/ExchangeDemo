@@ -4,12 +4,12 @@ import com.exchangedemo.config.ExchangeProperties;
 import com.exchangedemo.market.Instrument;
 import com.exchangedemo.market.MarketDataService;
 import com.exchangedemo.market.PriceUpdate;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Stock and ETF quotes from Finnhub (free tier: 60 calls/minute, needs FINNHUB_API_KEY).
@@ -41,16 +41,16 @@ public class FinnhubFeed {
         Exception lastError = null;
         for (Instrument i : instruments) {
             try {
-                JsonNode q = http.get()
+                Map<String, Object> q = http.get()
                         .uri(baseUrl + "/api/v1/quote?symbol={s}&token={t}", i.feedSymbol(), apiKey)
                         .retrieve()
-                        .body(JsonNode.class);
-                double last = q == null ? 0 : q.path("c").asDouble();
+                        .body(FeedJson.OBJECT);
+                double last = FeedJson.num(q, "c");
                 if (last <= 0) {
                     throw new IllegalStateException("No price for " + i.feedSymbol());
                 }
                 market.publish(new PriceUpdate(i.symbol(), last, null, null,
-                        q.path("pc").asDouble(), q.path("h").asDouble(), q.path("l").asDouble(),
+                        FeedJson.num(q, "pc"), FeedJson.num(q, "h"), FeedJson.num(q, "l"),
                         MarketDataService.FINNHUB));
                 ok++;
             } catch (Exception e) {

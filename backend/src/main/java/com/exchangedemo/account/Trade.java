@@ -16,8 +16,8 @@ import java.time.Instant;
 /** An executed fill. Market orders fill immediately, so each accepted order produces exactly one trade. */
 @Entity
 @Table(name = "trades", indexes = {
-        @Index(columnList = "accountId,executedAt"),
-        @Index(columnList = "agentId")
+        @Index(columnList = "account_id, executed_at"),
+        @Index(columnList = "agent_id")
 })
 public class Trade {
 
@@ -25,7 +25,7 @@ public class Trade {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "account_id", nullable = false)
     private Long accountId;
 
     @Column(nullable = false, length = 20)
@@ -51,6 +51,7 @@ public class Trade {
     @Column(precision = 24, scale = 8)
     private BigDecimal realizedPnl;
 
+    @Column(name = "agent_id")
     private Long agentId;
 
     @Column(length = 100)
@@ -59,7 +60,7 @@ public class Trade {
     @Column(length = 500)
     private String reason;
 
-    @Column(nullable = false)
+    @Column(name = "executed_at", nullable = false)
     private Instant executedAt;
 
     protected Trade() {

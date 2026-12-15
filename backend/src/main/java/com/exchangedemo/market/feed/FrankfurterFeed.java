@@ -4,18 +4,18 @@ import com.exchangedemo.config.ExchangeProperties;
 import com.exchangedemo.market.Instrument;
 import com.exchangedemo.market.MarketDataService;
 import com.exchangedemo.market.PriceUpdate;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * FIAT reference rates from Frankfurter (European Central Bank data, no API key). ECB publishes once per
- * working day, so these are daily reference rates, not tick-by-tick FX. For intraday FX plug in a paid feed
- * with the same pattern.
+ * FIAT reference rates from Frankfurter (European Central Bank data, no API key), v1 API:
+ * {@code GET /v1/latest?base=USD&symbols=EUR,GBP}. ECB publishes once per working day (~16:00 CET), so these
+ * are daily reference rates, not tick-by-tick FX. For intraday FX plug in a paid feed with the same pattern.
  */
 @Component
 public class FrankfurterFeed {
@@ -38,16 +38,16 @@ public class FrankfurterFeed {
         }
         try {
             String currencies = instruments.stream().map(Instrument::feedSymbol).collect(Collectors.joining(","));
-            JsonNode body = http.get()
-                    .uri(baseUrl + "/latest?from=USD&to={to}", currencies)
+            Map<String, Object> body = http.get()
+                    .uri(baseUrl + "/latest?base=USD&symbols={symbols}", currencies)
                     .retrieve()
-                    .body(JsonNode.class);
-            JsonNode rates = body == null ? null : body.path("rates");
-            if (rates == null || rates.isMissingNode() || rates.isEmpty()) {
+                    .body(FeedJson.OBJECT);
+            Map<String, Object> rates = FeedJson.obj(body, "rates");
+            if (rates.isEmpty()) {
                 throw new IllegalStateException("Unexpected Frankfurter response");
             }
             for (Instrument i : instruments) {
-                double usdToForeign = rates.path(i.feedSymbol()).asDouble();
+                double usdToForeign = FeedJson.num(rates, i.feedSymbol());
                 if (usdToForeign > 0) {
                     // Quote as USD per one unit of foreign currency.
                     market.publish(PriceUpdate.lastOnly(i.symbol(), 1.0 / usdToForeign, MarketDataService.FRANKFURTER));

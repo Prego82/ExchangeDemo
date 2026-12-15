@@ -7,7 +7,12 @@ import com.exchangedemo.account.Dtos.TradeView;
 import com.exchangedemo.account.Side;
 import com.exchangedemo.agent.AgentDtos.AgentView;
 import com.exchangedemo.agent.AgentEngine;
+import com.exchangedemo.agent.AgentDtos.AgentRequest;
+import com.exchangedemo.agent.AgentDtos.DecisionType;
 import com.exchangedemo.agent.AgentService;
+import com.exchangedemo.agent.strategy.StrategyType;
+import com.exchangedemo.market.MarketDataService;
+import com.exchangedemo.market.PriceUpdate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +34,7 @@ class TradingFlowTest {
     @Autowired AccountService accounts;
     @Autowired AgentService agents;
     @Autowired AgentEngine engine;
+    @Autowired MarketDataService market;
 
     long accountId;
 
@@ -78,5 +85,27 @@ class TradingFlowTest {
         // Simulated history is back-filled, so every watched symbol has been evaluated.
         seeded.forEach(a -> assertThat(agents.monitor(a.id())).hasSize(a.symbols().size()));
         seeded.forEach(a -> agents.setRunning(a.id(), false));
+    }
+
+    @Test
+    void stopLossStillProtectsPositionsAnAgentNoLongerWatches() {
+        AgentView agent = agents.create(new AgentRequest("Stop tester", StrategyType.SMA_CROSSOVER, accountId,
+                List.of("AAPL"), Map.of(), 5, 2, 0, 0, 3, 0));
+        accounts.placeOrder(accountId, new OrderRequest("AAPL", Side.BUY, null, new BigDecimal("5000"),
+                agent.id(), agent.name(), "test entry"));
+        // The agent is reconfigured to watch something else; it still owns the AAPL position.
+        agents.update(agent.id(), new AgentRequest("Stop tester", StrategyType.SMA_CROSSOVER, accountId,
+                List.of("MSFT"), Map.of(), 5, 2, 0, 0, 3, 0));
+        double last = market.requireQuote("AAPL").last();
+        market.publish(PriceUpdate.lastOnly("AAPL", last * 0.90, "TEST"));
+
+        agents.setRunning(agent.id(), true);
+        engine.runCycle();
+        agents.setRunning(agent.id(), false);
+
+        assertThat(accounts.position(accountId, "AAPL")).isEmpty();
+        assertThat(agents.decisions(agent.id(), 50))
+                .anyMatch(d -> d.type() == DecisionType.STOP_LOSS && "AAPL".equals(d.symbol()));
+        agents.delete(agent.id());
     }
 }

@@ -112,6 +112,18 @@ public class AgentEngine {
         BigDecimal cash = portfolio.cash();
         long owned = portfolio.positions().stream().filter(p -> agent.getId().equals(p.ownerAgentId())).count();
 
+        // Positions this agent opened in symbols it no longer watches (its config was edited) still get
+        // stop-loss / take-profit / trailing-stop protection, but no new strategy signals.
+        for (PositionView orphan : portfolio.positions()) {
+            if (agent.getId().equals(orphan.ownerAgentId()) && !agent.getSymbols().contains(orphan.symbol())) {
+                Optional<Quote> q = market.quote(orphan.symbol());
+                if (q.isPresent() && applyRiskExits(agent, orphan, q.get())) {
+                    owned--;
+                    cash = cash.add(orphan.marketValue());
+                }
+            }
+        }
+
         for (String symbol : agent.getSymbols()) {
             Optional<Quote> maybeQuote = market.quote(symbol);
             if (maybeQuote.isEmpty()) {

@@ -16,17 +16,17 @@ import java.time.Instant;
  * (stop-loss, take-profit, exit signals) the positions they opened themselves.
  */
 @Entity
-@Table(name = "positions", uniqueConstraints = @UniqueConstraint(columnNames = {"accountId", "symbol"}))
+@Table(name = "positions", uniqueConstraints = @UniqueConstraint(columnNames = {"account_id", "symbol"}))
 public class Position {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "account_id", nullable = false)
     private Long accountId;
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "symbol", nullable = false, length = 20)
     private String symbol;
 
     @Column(nullable = false, precision = 24, scale = 8)
@@ -35,6 +35,7 @@ public class Position {
     @Column(nullable = false, precision = 24, scale = 8)
     private BigDecimal averagePrice;
 
+    @Column(name = "owner_agent_id")
     private Long ownerAgentId;
 
     @Column(nullable = false)
