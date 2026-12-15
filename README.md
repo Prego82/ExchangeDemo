@@ -1,18 +1,20 @@
 # ExchangeDemo
 
+[![CI](https://github.com/Prego82/ExchangeDemo/actions/workflows/ci.yml/badge.svg)](https://github.com/Prego82/ExchangeDemo/actions/workflows/ci.yml)
+
 A demo trading platform with three parts:
 
 1. **Market board**: live status of stocks, ETFs, crypto and FIAT currencies.
 2. **Demo account**: buy and sell with $100,000 of virtual money, with positions, P&L and a trade history.
 3. **Automated agents**: bots that watch the market, analyse it with technical strategies, and open and close positions on the demo account themselves.
 
-Backend: **Java 21 / Spring Boot 3.5**. Frontend: **Angular 20**. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
+Backend: **Java 21 / Spring Boot 4.2**. Frontend: **Angular 22** (zoneless, signals). See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Prerequisites
 
 * JDK 21+
 * Maven 3.9+
-* Node.js 20.19+ (or 22.12+) with npm
+* Node.js 22.12+ (24 LTS recommended) with npm
 
 ## Run
 
@@ -65,5 +67,5 @@ Every agent also applies its own stop-loss, take-profit and trailing stop, sizes
 * State is stored in `backend/data/` (H2). Delete that folder to start fresh.
 * Live crypto and stock symbols need about 4–6 minutes of 10-second candles before agents start acting on them. Simulated symbols are back-filled, so agents act immediately.
 * FIAT rates from the ECB are daily reference rates. FX agents are most active in `SIMULATED` mode.
-* Run the tests with `mvn test` in `backend`.
+* Run the tests with `mvn test` in `backend`. GitHub Actions builds and tests both apps on every push.
 * Virtual money only. Nothing here is investment advice.

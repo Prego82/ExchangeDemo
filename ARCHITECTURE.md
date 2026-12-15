@@ -12,13 +12,13 @@
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Angular 20 SPA"]
+    subgraph Browser["Angular 22 SPA"]
         M[Market board]
         P[Demo account]
         A[Agents console]
     end
 
-    subgraph Backend["Spring Boot 3.5 / Java 21"]
+    subgraph Backend["Spring Boot 4.2 / Java 21"]
         API[REST controllers<br/>/api/**]
         SSE[StreamService<br/>/api/stream SSE]
         MD[(MarketDataService<br/>quotes + candles)]
@@ -88,7 +88,7 @@ flowchart LR
 |-------------|--------------------|-------|
 | Crypto | Binance public market-data API (`data-api.binance.vision`) | No key needed. Real bid/ask and 24 h change. Polled every 3 s. |
 | Stocks / ETFs | Finnhub `/quote` | Needs the free `FINNHUB_API_KEY` (60 calls/min). Polled every 20 s. Change is vs. the previous close. Without a key these instruments are simulated. |
-| FIAT | Frankfurter (ECB reference rates) | No key needed. Daily reference rates, not tick data. For intraday FX, plug in a paid feed using the same adapter pattern. |
+| FIAT | Frankfurter v1 (`api.frankfurter.dev/v1`, ECB reference rates) | No key needed. Daily reference rates, not tick data. For intraday FX, plug in a paid feed using the same adapter pattern. |
 | Any | Simulator | Regime-switching GBM with mean reversion and accelerated time (`sim-speed`). It also back-fills history so agents can act immediately. |
 
 Set `MARKET_MODE=SIMULATED` to run fully offline.
@@ -111,6 +111,8 @@ flowchart TD
     SIG -- SELL & in position --> SELL2[SELL all]
     SIG -- HOLD --> MON[Update monitor]
 ```
+
+An agent also keeps applying its risk exits to positions it opened in symbols it no longer watches (after its configuration is edited), so an open position is never left without a stop.
 
 Every action, rejection and error goes to the agent's decision log, which is pushed live to the UI. Executed trades are stored with the agent's id, name and reason.
 
@@ -138,7 +140,7 @@ Every action, rejection and error goes to the agent's decision log, which is pus
 
 Errors are returned as RFC 9457 `ProblemDetail`: 400 for invalid input, 422 for a rejected order.
 
-## 8. Frontend (Angular 20, standalone components and signals)
+## 8. Frontend (Angular 22, standalone components, signals, zoneless)
 
 ```
 src/app
@@ -147,7 +149,7 @@ src/app
 └── pages/           market.page, portfolio.page, agents.page, agent-form
 ```
 
-* State is held in Angular **signals**. Live quotes come from a single `EventSource`. The portfolio is re-valued locally on every tick and re-fetched from the server after each trade.
+* State is held in Angular **signals**, and change detection is **zoneless** (no zone.js): signal updates alone drive rendering. Live quotes come from a single `EventSource`. The portfolio is re-valued locally on every tick and re-fetched from the server after each trade.
 * No charting or UI library is used, which keeps the dependency surface to Angular and RxJS.
 * In development, `/api` is proxied to `localhost:8080` (`proxy.conf.json`).
 
@@ -157,6 +159,7 @@ src/app
 |------|-------------|-----------------|
 | Persistence | H2 file DB, `ddl-auto=update` | PostgreSQL plus Flyway migrations; store candles in a time-series DB if history is needed |
 | Market data | Free / public polled REST | Licensed streaming feeds (WebSocket) per venue; normalise into the same `PriceUpdate` |
+| Build | GitHub Actions: `mvn verify` and `ng build` on every push | Add container images, dependency scanning and a deploy stage |
 | Agents | In-process `@Scheduled` loop | Out-of-process workers using an HTTP or message-bus `TradingGateway`; one consumer per agent; Kafka for quote fan-out |
 | Orders | Market only, long-only, instant fill | Order book or limit/stop orders, partial fills, shorting with margin rules |
 | Security | None (single local demo user) | Spring Security + OAuth2/OIDC, per-user accounts, agent ownership checks |
