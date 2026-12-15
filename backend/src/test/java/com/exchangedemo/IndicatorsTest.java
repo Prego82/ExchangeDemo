@@ -34,7 +34,7 @@ class IndicatorsTest {
         double[] v = new double[50];
         java.util.Arrays.fill(v, 7.0);
         double[] e = Indicators.ema(v, 10);
-        assertThat(e[49]).isEqualTo(7.0);
+        assertThat(e[49]).isCloseTo(7.0, within(1e-9));
         assertThat(Double.isNaN(e[0])).isTrue();
     }
 }

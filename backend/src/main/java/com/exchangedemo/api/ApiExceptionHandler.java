@@ -19,7 +19,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail rejected(IllegalStateException e) {
-        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Order rejected", e.getMessage());
+        return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Order rejected", e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
